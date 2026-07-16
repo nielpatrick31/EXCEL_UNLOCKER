@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Instant Excel Sheet Unlocker</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <style>
+        :root {
+            --primary-color: #107c41; /* Microsoft Excel Green */
+            --primary-hover: #0a5c30;
+            --primary-light: #e1f5eb;
+            --bg-gradient: linear-gradient(135deg, #f3f4f6 0%, #e5e7eb 100%);
+            --card-bg: #ffffff;
+            --text-main: #1f2937;
+            --text-muted: #4b5563;
+            --border-color: #e5e7eb;
+            --accent-blue: #0078d4;
+            --accent-red: #d13438;
+            --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.04);
+            --shadow-lg: 0 20px 40px rgba(0, 0, 0, 0.06);
+            --transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background: var(--bg-gradient);
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 1.5rem;
+        }
+
+        .container {
+            background: var(--card-bg);
+            padding: 3rem 2.5rem;
+            border-radius: 24px;
+            box-shadow: var(--shadow-lg);
+            max-width: 500px;
+            width: 100%;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(20px);
+            transition: var(--transition-smooth);
+        }
+
+        .logo-container {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 1.5rem;
+        }
+
+        /* Modern Microsoft Fluent style Icon */
+        .excel-icon-wrapper {
+            position: relative;
+            width: 64px;
+            height: 64px;
+            background: linear-gradient(135deg, #107c41 0%, #0b592e 100%);
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 8px 24px rgba(16, 124, 65, 0.25);
+            transition: var(--transition-smooth);
+        }
+
+        .excel-icon-wrapper::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: 16px;
+            box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.3);
+            pointer-events: none;
+        }
+
+        .excel-icon-wrapper span {
+            color: white;
+            font-weight: 800;
+            font-size: 32px;
+            font-family: "Segoe UI", sans-serif;
+        }
+
+        h1 {
+            color: var(--text-main);
+            font-size: 1.75rem;
+            font-weight: 750;
+            letter-spacing: -0.5px;
+            margin-bottom: 0.5rem;
+        }
+
+        p {
+            font-size: 0.95rem;
+            color: var(--text-muted);
+            line-height: 1.5;
+            margin-bottom: 2rem;
+            padding: 0 1rem;
+        }
+
+        /* Modern Drop Area */
+        .file-drop-area {
+            border: 2px dashed #cbd5e1;
+            border-radius: 18px;
+            padding: 3rem 1.5rem;
+            cursor: pointer;
+            transition: var(--transition-smooth);
+            background-color: #f8fafc;
+            width: 100%;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .file-drop-area:hover {
+            border-color: var(--primary-color);
+            background-color: var(--primary-light);
+        }
+
+        .file-drop-area.dragover {
+            border-color: var(--primary-color);
+            background-color: var(--primary-light);
+            transform: scale(1.02);
+            box-shadow: 0 4px 20px rgba(16, 124, 65, 0.08);
+        }
+
+        .file-drop-area svg {
+            fill: #64748b;
+            transition: var(--transition-smooth);
+            margin-bottom: 1rem;
+            width: 48px;
+            height: 48px;
+        }
+
+        .file-drop-area:hover svg,
+        .file-drop-area.dragover svg {
+            fill: var(--primary-color);
+            transform: translateY(-4px);
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        #file-label {
+            font-size: 0.9rem;
+            display: block;
+            color: var(--text-muted);
+            line-height: 1.4;
+            word-break: break-all;
+        }
+
+        #file-label strong {
+            color: var(--primary-color);
+            font-weight: 600;
+        }
+
+        .btn {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 1rem 1.5rem;
+            font-size: 1rem;
+            font-weight: 700;
+            border-radius: 14px;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 1.5rem;
+            box-shadow: 0 4px 12px rgba(16, 124, 65, 0.2);
+            transition: var(--transition-smooth);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn:hover:not(:disabled) {
+            background-color: var(--primary-hover);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(16, 124, 65, 0.3);
+        }
+
+        .btn:active:not(:disabled) {
+            transform: translateY(1px);
+        }
+
+        .btn:disabled {
+            background-color: #f1f5f9;
+            color: #94a3b8;
+            border: 1px solid var(--border-color);
+            box-shadow: none;
+            cursor: not-allowed;
+        }
+
+        /* Developer Credit Badge */
+        .credit {
+            margin-top: 1.5rem;
+            font-size: 0.75rem;
+            color: #94a3b8;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            font-weight: 500;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 4px 12px;
+            background: #f8fafc;
+            border-radius: 20px;
+            border: 1px solid var(--border-color);
+            user-select: none; /* Make credit non-selectable */
+        }
+
+        .credit strong {
+            color: var(--text-main);
+            font-weight: 600;
+        }
+
+        #status {
+            margin-top: 1.5rem;
+            font-size: 0.9rem;
+            font-weight: 600;
+            min-height: 24px;
+            transition: var(--transition-smooth);
+        }
+
+        .success { color: var(--primary-color); }
+        .error { color: var(--accent-red); }
+        .info { color: var(--accent-blue); }
+
+        /* Responsive Breakpoints */
+        @media (max-width: 576px) {
+            body {
+                background: var(--card-bg); /* Full white body color for cleaner fit on mobile browsers */
+                padding: 1rem;
+            }
+            .container {
+                box-shadow: none;
+                border: none;
+                padding: 1.5rem 1rem;
+            }
+            h1 {
+                font-size: 1.5rem;
+            }
+            p {
+                font-size: 0.88rem;
+                padding: 0;
+            }
+            .file-drop-area {
+                padding: 2.5rem 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="logo-container">
+        <div class="excel-icon-wrapper">
+            <span>X</span>
+        </div>
+    </div>
+    <h1>Excel Sheet Unlocker</h1>
+    <p>Instantly strip sheet & workbook edit protections. Safe, private, and processes entirely inside your web browser.</p>
+
+    <div class="file-drop-area" id="drop-zone">
+        <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM14 13v4h-4v-4H7l5-5 5 5h-3z"/>
+        </svg>
+        <span id="file-label">Drag & drop your <strong>.xlsx</strong> file here <br>or click to browse local files</span>
+        <input type="file" id="file-input" accept=".xlsx">
+    </div>
+
+    <button class="btn" id="unlock-btn" disabled>Unlock Excel File</button>
+    
+    <div class="credit">
+        ⚡ Created by <strong>Niel Patrick V. Rafael (Junior Developer)</strong>
+    </div>
+    <br><br>
+     <p>@2026, All Rights Reserved.</p>
+    <div id="status"></div>
+</div>
+
+<script>
+    // --- SECURITY RESTRICTIONS ---
+    
+    // Disable right click
+    document.addEventListener('contextmenu', function(e) {
+      e.preventDefault();
+    });
+
+    // Disable key shortcuts for DevTools
+    document.addEventListener('keydown', function(e) {
+
+      // F12
+      if (e.key === "F12") {
+        e.preventDefault();
+      }
+
+      // Ctrl+Shift+I
+      if (e.ctrlKey && e.shiftKey && (e.key === "I" || e.key === "i")) {
+        e.preventDefault();
+      }
+
+      // Ctrl+Shift+J
+      if (e.ctrlKey && e.shiftKey && (e.key === "J" || e.key === "j")) {
+        e.preventDefault();
+      }
+
+      // Ctrl+U (view source)
+      if (e.ctrlKey && (e.key === "u" || e.key === "U")) {
+        e.preventDefault();
+      }
+    });
+
+    // --- MAIN LOGIC ---
+
+    const dropZone = document.getElementById('drop-zone');
+    const fileInput = document.getElementById('file-input');
+    const fileLabel = document.getElementById('file-label');
+    const unlockBtn = document.getElementById('unlock-btn');
+    const statusDiv = document.getElementById('status');
+
+    let selectedFile = null;
+
+    // File selection UI interactions
+    dropZone.addEventListener('click', () => fileInput.click());
+
+    dropZone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dropZone.classList.add('dragover');
+    });
+
+    dropZone.addEventListener('dragleave', () => {
+        dropZone.classList.remove('dragover');
+    });
+
+    dropZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropZone.classList.remove('dragover');
+        if (e.dataTransfer.files.length > 0) {
+            handleFileSelection(e.dataTransfer.files[0]);
+        }
+    });
+
+    fileInput.addEventListener('change', (e) => {
+        if (e.target.files.length > 0) {
+            handleFileSelection(e.target.files[0]);
+        }
+    });
+
+    function handleFileSelection(file) {
+        if (!file.name.endsWith('.xlsx')) {
+            showStatus('Please select a valid Excel (.xlsx) file.', 'error');
+            unlockBtn.disabled = true;
+            selectedFile = null;
+            fileLabel.innerHTML = 'Drag & drop your <strong>.xlsx</strong> file here <br>or click to browse';
+            return;
+        }
+        selectedFile = file;
+        fileLabel.innerHTML = `Loaded: <strong>${file.name}</strong>`;
+        unlockBtn.disabled = false;
+        showStatus('File loaded successfully! Ready to unlock.', 'info');
+    }
+
+    function showStatus(text, type) {
+        statusDiv.innerText = text;
+        statusDiv.className = type;
+    }
+
+    // Processing, naming, and auto-refresh logic
+    unlockBtn.addEventListener('click', async () => {
+        if (!selectedFile) return;
+
+        showStatus('Processing structure and removing locks...', 'info');
+        unlockBtn.disabled = true;
+
+        const reader = new FileReader();
+        reader.onload = async function (e) {
+            try {
+                const arrayBuffer = e.target.result;
+                const zip = await JSZip.loadAsync(arrayBuffer);
+                
+                let protectionRemoved = false;
+
+                // Loop through internal XML sheets inside the Excel zip package
+                for (const [relativePath, file] of Object.entries(zip.files)) {
+                    if (relativePath.endsWith('.xml')) {
+                        let content = await file.async('string');
+                        
+                        const hasSheetProtection = content.includes('<sheetProtection');
+                        const hasWorkbookProtection = content.includes('<workbookProtection');
+
+                        if (hasSheetProtection || hasWorkbookProtection) {
+                            content = content.replace(/<sheetProtection[^>]*\/>/g, '');
+                            content = content.replace(/<sheetProtection[^>]*>.*?<\/sheetProtection>/g, '');
+                            
+                            content = content.replace(/<workbookProtection[^>]*\/>/g, '');
+                            content = content.replace(/<workbookProtection[^>]*>.*?<\/workbookProtection>/g, '');
+                            
+                            zip.file(relativePath, content);
+                            protectionRemoved = true;
+                        }
+                    }
+                }
+
+                // Append "_unlocked" to the end of the filename (preserving .xlsx extension)
+                const originalName = selectedFile.name;
+                const extensionIndex = originalName.lastIndexOf('.xlsx');
+                const newFileName = originalName.substring(0, extensionIndex) + '_unlocked.xlsx';
+
+                // Repackage the zip archive
+                const outputBlob = await zip.generateAsync({ type: 'blob' });
+                
+                // Fire off browser file download
+                const downloadUrl = URL.createObjectURL(outputBlob);
+                const a = document.createElement('a');
+                a.href = downloadUrl;
+                a.download = newFileName;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(downloadUrl);
+
+                showStatus('Success! Download started. Refreshing page in 3 seconds...', 'success');
+
+                // Wait 3 seconds to let download register, then refresh the page
+                setTimeout(() => {
+                    window.location.reload();
+                }, 3000);
+
+            } catch (err) {
+                console.error(err);
+                showStatus('Error unlocking. Ensure the file isn\'t corrupt or password encrypted on open.', 'error');
+                unlockBtn.disabled = false;
+            }
+        };
+
+        reader.readAsArrayBuffer(selectedFile);
+    });
+</script>
+
+</body>
+</html>
